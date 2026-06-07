@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice Intelligence</title>
+  <style>
+    :root {
+      --bg: #0a0f1d;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(148, 163, 184, 0.15);
+      --text: #e8eef8;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --success: #22c55e;
+      --shadow: 0 18px 45px rgba(2, 6, 23, 0.34);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--text);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(245, 158, 11, 0.09), transparent 28%),
+        radial-gradient(circle at 85% 10%, rgba(96, 165, 250, 0.08), transparent 22%),
+        linear-gradient(180deg, #050816 0%, #0a0f1d 52%, #090d18 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: radial-gradient(circle at center, black 60%, transparent 100%);
+      opacity: 0.4;
+    }
+
+    .wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+      position: relative;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.9), rgba(96, 165, 250, 0.82));
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.18);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .hero,
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+    }
+
+    .hero { margin-bottom: 18px; }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-main,
+    .hero-side,
+    .section {
+      padding: 20px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.08);
+      color: #ffd08a;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: clamp(1.9rem, 4vw, 3.3rem);
+      line-height: 1.04;
+      max-width: 13ch;
+    }
+
+    .hero p,
+    .section p,
+    .status-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+
+    .hero-copy {
+      margin-top: 14px;
+      max-width: 62ch;
+    }
+
+    .hero-grid,
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .mini-stat,
+    .stat-card,
+    .activity-item,
+    .flow-step,
+    .status-card {
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(2, 6, 23, 0.24);
+      border-radius: 16px;
+    }
+
+    .mini-stat {
+      padding: 14px;
+    }
+
+    .mini-stat span,
+    .stat-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+    }
+
+    .mini-stat strong,
+    .stat-card strong {
+      display: block;
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .mini-stat small,
+    .stat-card small {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .status-card {
+      padding: 16px;
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.08), rgba(2, 6, 23, 0.12));
+    }
+
+    .status-card h3,
+    .section h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .flow {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      box-shadow: none;
+      background: rgba(2, 6, 23, 0.22);
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1);
+      flex: 0 0 auto;
+    }
+
+    .section header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .button {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.96), rgba(249, 115, 22, 0.9));
+      color: #111827;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(249, 115, 22, 0.18);
+    }
+
+    .ghost {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: none;
+    }
+
+    .button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      color: #d4deee;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(2, 6, 23, 0.34);
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(245, 158, 11, 0.5);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+    }
+
+    .dropzone {
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.07);
+      border-radius: 16px;
+      padding: 18px;
+      display: grid;
+      gap: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      background: rgba(245, 158, 11, 0.13);
+      border-color: rgba(245, 158, 11, 0.8);
+    }
+
+    .dropzone strong {
+      font-size: 1rem;
+    }
+
+    .dropzone span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .result {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(2, 6, 23, 0.3);
+      min-height: 132px;
+    }
+
+    .result pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #d7e5ff;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .footerline {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .activity {
+      display: grid;
+      gap: 10px;
+    }
+
+    .route-grid,
+    .snapshot-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .route-grid {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      margin-top: 6px;
+    }
+
+    .route-pill,
+    .insight-card {
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(2, 6, 23, 0.24);
+      border-radius: 16px;
+    }
+
+    .route-pill {
+      padding: 14px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .route-pill span,
+    .insight-card span {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .route-pill strong,
+    .insight-card strong {
+      font-size: 1.2rem;
+    }
+
+    .snapshot-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 6px;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .review-panel {
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(2, 6, 23, 0.24);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      min-height: 280px;
+    }
+
+    .review-panel h4 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .review-panel pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: #d7e5ff;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: auto;
+      max-height: 230px;
+    }
+
+    .meta-line {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .insight-card {
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .insight-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .activity-item {
+      padding: 14px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .activity-item strong {
+      font-size: 0.93rem;
+    }
+
+    .activity-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+    }
+
+    .badge.success { background: rgba(34, 197, 94, 0.14); color: #86efac; }
+    .badge.partial { background: rgba(249, 115, 22, 0.14); color: #fdba74; }
+    .badge.failed { background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+
+    @media (max-width: 1080px) {
+      .hero, .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .wrap { padding: 16px 12px 28px; }
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .hero-main, .hero-side, .section { padding: 16px; }
+      .hero-grid, .stats-grid { grid-template-columns: 1fr; }
+      .snapshot-grid, .review-grid { grid-template-columns: 1fr; }
+      .section header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="mark"></div>
+        <div>
+          <h1>Invoice Intelligence</h1>
+          <p>Simple invoice dashboard for upload, logs, and review.</p>
+        </div>
+      </div>
+      <div class="chip"><span class="pulse"></span><span id="healthText">Loading health status</span></div>
+    </div>
+
+    <section class="hero">
+      <div class="panel hero-main">
+        <div class="eyebrow">Project dashboard</div>
+        <h2>Drop in an invoice and check what the backend does with it.</h2>
+        <p class="hero-copy">
+          The page is intentionally plain in a few places. It looks like something a fresher would actually build:
+          usable, a bit rough around the edges, but still interactive and complete.
+        </p>
+        <div class="hero-grid">
+          <div class="mini-stat">
+            <span>Workflow</span>
+            <strong>Upload, parse, route</strong>
+            <small>Everything runs through the same API workflow used by the tests.</small>
+          </div>
+          <div class="mini-stat">
+            <span>Fallback</span>
+            <strong>Heuristic mode</strong>
+            <small>If the model key is missing, the app still returns a usable result.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel hero-side">
+        <div class="status-card">
+          <h3>Current flow</h3>
+          <p>File upload, parsing, classification, extraction, validation, routing, and logs.</p>
+        </div>
+        <div class="panel flow">
+          <div class="flow-step"><span class="dot"></span><span>Choose a PDF, JPG, or PNG invoice</span></div>
+          <div class="flow-step"><span class="dot"></span><span>Send sender and subject details</span></div>
+          <div class="flow-step"><span class="dot"></span><span>Check the JSON response and audit log</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel section">
+        <header>
+          <div>
+            <h3>Process invoice</h3>
+            <p>This form uploads the file first, then sends it through the backend using a temporary path.</p>
+          </div>
+          <button class="button ghost" id="refreshBtn" type="button">Refresh dashboard</button>
+        </header>
+
+        <form id="uploadForm" class="form-grid">
+          <div class="field">
+            <label for="sender">Sender</label>
+            <input id="sender" name="sender" type="text" value="vendor@example.com" placeholder="vendor@example.com" required>
+          </div>
+          <div class="field">
+            <label for="subject">Subject</label>
+            <input id="subject" name="subject" type="text" value="Invoice INV-001" placeholder="Invoice INV-001" required>
+          </div>
+          <div class="field">
+            <label>Invoice file</label>
+            <div id="dropzone" class="dropzone">
+              <strong id="fileLabel">Drop a file here or click to browse</strong>
+              <span>Supported: PDF, PNG, JPG, JPEG</span>
+              <input id="file" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg" hidden required>
+            </div>
+          </div>
+          <button class="button" id="submitBtn" type="submit">Process invoice</button>
+          <div class="hint">This route falls back to a simple heuristic when OpenAI is not configured, so the demo still works.</div>
+        </form>
+
+        <div class="result" id="resultBox">
+          <pre id="resultText">Upload a document to see the response here.</pre>
+        </div>
+
+        <div class="footerline">
+          <span>API route: <code>/api/upload-and-process</code></span>
+          <span>Summary route: <code>/api/dashboard/summary</code></span>
+        </div>
+      </div>
+
+      <div class="panel section">
+        <header>
+          <div>
+            <h3>Dashboard snapshot</h3>
+            <p>These values come straight from the logs in the `logs/` folder.</p>
+          </div>
+        </header>
+
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card"><span>Processed</span><strong>0</strong><small>Total documents seen by the audit log.</small></div>
+          <div class="stat-card"><span>Human review</span><strong>0</strong><small>Cases waiting for manual review.</small></div>
+          <div class="stat-card"><span>Success rate</span><strong>0%</strong><small>Based on success and partial outcomes.</small></div>
+          <div class="stat-card"><span>High value</span><strong>0</strong><small>Rows written to notification logs.</small></div>
+        </div>
+
+        <h3 style="margin: 16px 0 8px;">Route breakdown</h3>
+        <div class="route-grid" id="routeGrid">
+          <div class="route-pill">
+            <span>Waiting</span>
+            <strong>--</strong>
+            <small>Load an invoice to populate route data.</small>
+          </div>
+        </div>
+
+        <h3 style="margin: 16px 0 8px;">Latest decisions</h3>
+        <div class="snapshot-grid" id="snapshotGrid">
+          <div class="insight-card">
+            <span>Latest audit</span>
+            <strong>--</strong>
+            <p>The most recent processing event will appear here.</p>
+          </div>
+          <div class="insight-card">
+            <span>Latest review</span>
+            <strong>--</strong>
+            <p>Human review issues are shown here after validation or routing failures.</p>
+          </div>
+        </div>
+
+        <h3 style="margin: 16px 0 8px;">Structured extraction review</h3>
+        <div class="review-grid" id="reviewGrid">
+          <div class="review-panel">
+            <span class="badge">Raw text</span>
+            <h4>Latest extracted text</h4>
+            <div class="meta-line" id="reviewMeta">No extraction review logged yet.</div>
+            <pre id="rawTextReview">Upload and process an invoice to compare the original text with the extracted fields.</pre>
+          </div>
+          <div class="review-panel">
+            <span class="badge">Extracted fields</span>
+            <h4>Structured output</h4>
+            <div class="meta-line">The JSON below is the normalized data stored by the pipeline.</div>
+            <pre id="fieldsReview">{}</pre>
+          </div>
+        </div>
+
+        <div style="height: 14px"></div>
+
+        <h3 style="margin-bottom: 10px;">Recent activity</h3>
+        <div class="activity" id="activityList">
+          <div class="activity-item">
+            <strong>Waiting for log data</strong>
+            <p>Process one invoice and the latest actions will show up here.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const fileInput = document.getElementById("file");
+    const dropzone = document.getElementById("dropzone");
+    const fileLabel = document.getElementById("fileLabel");
+    const resultText = document.getElementById("resultText");
+    const submitBtn = document.getElementById("submitBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const statsGrid = document.getElementById("statsGrid");
+    const routeGrid = document.getElementById("routeGrid");
+    const snapshotGrid = document.getElementById("snapshotGrid");
+    const reviewMeta = document.getElementById("reviewMeta");
+    const rawTextReview = document.getElementById("rawTextReview");
+    const fieldsReview = document.getElementById("fieldsReview");
+    const activityList = document.getElementById("activityList");
+    const healthText = document.getElementById("healthText");
+
+    function fmtNumber(value) {
+      return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value || 0);
+    }
+
+    function badgeClass(status) {
+      const value = (status || "").toLowerCase();
+      if (value === "success") return "badge success";
+      if (value === "partial") return "badge partial";
+      if (value === "failed" || value === "alert") return "badge failed";
+      return "badge";
+    }
+
+    function prettyJson(value) {
+      try {
+        return JSON.stringify(value ?? {}, null, 2);
+      } catch (error) {
+        return "{}";
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const response = await fetch("/health");
+        const data = await response.json();
+        healthText.textContent = data.status === "healthy" ? "Backend healthy" : "Backend warning";
+      } catch (error) {
+        healthText.textContent = "Backend unavailable";
+      }
+    }
+
+    async function loadSummary() {
+      try {
+        const response = await fetch("/api/dashboard/summary");
+        const data = await response.json();
+        const counts = data.counts || {};
+        const financials = data.financials || {};
+        const latest = data.latest || {};
+        const routes = data.route_breakdown || data.routes || {};
+        const processed = counts.processed || 0;
+        const success = counts.success || 0;
+        const successRate = processed ? Math.round((success / processed) * 100) : 0;
+
+        statsGrid.innerHTML = [
+          { label: "Processed", value: processed, note: "Total documents seen by the audit log." },
+          { label: "Human review", value: counts.human_review || 0, note: "Cases waiting for manual review." },
+          { label: "Success rate", value: successRate + "%", note: "Based on success and partial outcomes." },
+          { label: "High value", value: counts.notifications || 0, note: "Rows written to notification logs." },
+          { label: "Total amount", value: "$" + fmtNumber(financials.total_amount || 0), note: "Accumulated from the CSV log." },
+          { label: "Average amount", value: "$" + fmtNumber(financials.average_amount || 0), note: "Average invoice amount in the log file." }
+        ].map((item) => `
+          <div class="stat-card">
+            <span>${item.label}</span>
+            <strong>${item.value}</strong>
+            <small>${item.note}</small>
+          </div>
+        `).join("");
+
+        const routeEntries = Object.entries(routes);
+        routeGrid.innerHTML = routeEntries.length ? routeEntries.map(([route, count]) => `
+          <div class="route-pill">
+            <span>${route.replace(/_/g, " ")}</span>
+            <strong>${fmtNumber(count)}</strong>
+            <small>Documents routed through this path.</small>
+          </div>
+        `).join("") : `
+          <div class="route-pill">
+            <span>No routes yet</span>
+            <strong>0</strong>
+            <small>Process one invoice to populate route data.</small>
+          </div>
+        `;
+
+        const latestAudit = latest.audit || {};
+        const latestReview = latest.human_review || {};
+        const latestExtraction = latest.extraction_review || {};
+        snapshotGrid.innerHTML = `
+          <div class="insight-card">
+            <span>Latest audit</span>
+            <strong>${latestAudit.document_id || "No audit yet"}</strong>
+            <p>${latestAudit.status || "unknown"} via ${latestAudit.route || "unknown route"}.</p>
+            <p>${latestAudit.reason || "No reason recorded."}</p>
+          </div>
+          <div class="insight-card">
+            <span>Latest review</span>
+            <strong>${latestReview.document_id || "No review yet"}</strong>
+            <p>${latestReview.reason || "No review entries available."}</p>
+            <p>${latestReview.timestamp || "timestamp unavailable"}</p>
+          </div>
+        `;
+
+        reviewMeta.textContent = latestExtraction.document_id
+          ? `Document ${latestExtraction.document_id} | ${latestExtraction.extraction_status || "unknown"} | ${latestExtraction.timestamp || "timestamp unavailable"}`
+          : "No extraction review logged yet.";
+        rawTextReview.textContent = latestExtraction.raw_text_excerpt || "Upload and process an invoice to compare the original text with the extracted fields.";
+        fieldsReview.textContent = prettyJson(latestExtraction.extracted_fields);
+      } catch (error) {
+        statsGrid.innerHTML = `
+          <div class="stat-card">
+            <span>Summary unavailable</span>
+            <strong>--</strong>
+            <small>Could not read dashboard logs.</small>
+          </div>
+        `;
+        routeGrid.innerHTML = `
+          <div class="route-pill">
+            <span>Summary unavailable</span>
+            <strong>--</strong>
+            <small>Could not read route logs.</small>
+          </div>
+        `;
+        snapshotGrid.innerHTML = `
+          <div class="insight-card">
+            <span>Latest audit</span>
+            <strong>--</strong>
+            <p>Could not read audit logs.</p>
+          </div>
+          <div class="insight-card">
+            <span>Latest review</span>
+            <strong>--</strong>
+            <p>Could not read human review logs.</p>
+          </div>
+        `;
+        reviewMeta.textContent = "Could not read extraction review logs.";
+        rawTextReview.textContent = "Extraction review unavailable.";
+        fieldsReview.textContent = "{}";
+      }
+    }
+
+    async function loadActivity() {
+      try {
+        const response = await fetch("/api/dashboard/activity?limit=8");
+        const data = await response.json();
+        const items = data.items || [];
+
+        if (!items.length) {
+          activityList.innerHTML = `
+            <div class="activity-item">
+              <strong>No activity yet</strong>
+              <p>Process one invoice and the latest actions will show up here.</p>
+            </div>
+          `;
+          return;
+        }
+
+        activityList.innerHTML = items.map((item) => `
+          <div class="activity-item">
+            <span class="${badgeClass(item.status)}">${item.kind || "event"}</span>
+            <strong>${item.title || "Untitled activity"}</strong>
+            <p>${item.detail || "No extra details"}</p>
+            <p>${item.timestamp || "timestamp unavailable"}</p>
+          </div>
+        `).join("");
+      } catch (error) {
+        activityList.innerHTML = `
+          <div class="activity-item">
+            <strong>Activity unavailable</strong>
+            <p>Could not load recent log entries.</p>
+          </div>
+        `;
+      }
+    }
+
+    async function refreshDashboard() {
+      await Promise.all([loadHealth(), loadSummary(), loadActivity()]);
+    }
+
+    fileInput.addEventListener("change", () => {
+      const name = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "No file selected";
+      fileLabel.textContent = name;
+    });
+
+    dropzone.addEventListener("click", () => fileInput.click());
+
+    dropzone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+
+    dropzone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (event.dataTransfer.files.length) {
+        fileInput.files = event.dataTransfer.files;
+        fileLabel.textContent = event.dataTransfer.files[0].name;
+      }
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) {
+        resultText.textContent = "Pick an invoice file first.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing...";
+      resultText.textContent = "Processing invoice...";
+
+      try {
+        const payload = new FormData();
+        payload.append("file", file);
+        payload.append("sender", document.getElementById("sender").value.trim());
+        payload.append("subject", document.getElementById("subject").value.trim());
+
+        const response = await fetch("/api/upload-and-process", {
+          method: "POST",
+          body: payload
+        });
+        const data = await response.json();
+        resultText.textContent = JSON.stringify(data, null, 2);
+        await refreshDashboard();
+      } catch (error) {
+        resultText.textContent = "Request failed: " + error.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Process invoice";
+      }
+    });
+
+    refreshBtn.addEventListener("click", refreshDashboard);
+    refreshDashboard();
+  </script>
+</body>
+</html>
