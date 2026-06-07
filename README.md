@@ -2,6 +2,26 @@
 
 A production-ready, multi-agent AI system for intelligent invoice processing using FastAPI, OpenAI, and advanced document parsing.
 
+## Reviewer Quick Start
+
+If you are reviewing the project, use this minimal path:
+
+```bash
+git clone https://github.com/Darshojha/Invoice_agent.git
+cd Invoice_agent
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python -m uvicorn app.main:app --reload
+```
+
+Open:
+- Dashboard: `http://localhost:8000/`
+- API docs: `http://localhost:8000/docs`
+
+If you want to test OCR or extraction, upload one of the sample files in `sample_invoices/` through the dashboard.
+
 ## Features
 
 ✅ **8-Agent Workflow**: Specialized agents for each processing stage
